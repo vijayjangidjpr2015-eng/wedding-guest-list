@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gudiya marriage</title>
+    <!-- 1. Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Use Inter font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    
+    <!-- 3. App JavaScript -->
+    <script>
+        // --- CONFIGURATION ---
+        // ACTION REQUIRED: Paste your Google Sheet "Publish to web" CSV link here.
+        // 1. In Google Sheets: File > Share > Publish to web
+        // 2. Select your sheet, and choose "Comma-separated values (.csv)"
+        // 3. Click Publish and copy the link here.
+        const GOOGLE_SHEET_PUBLISHED_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQaiQKAKryJHFMSPpqOUF9-AXSFrC-XeUFPPMeEDYd35nfAHPStU5xn7Xe5bASytxBqzZqWQLyI4jst/pub?output=csv';
+        
+        let allGuestsData = []; // To store guests for CSV export
+
+        // --- UI Elements ---
+        let guestListBody, totalPeopleEl, totalCardsEl, exportCsvButton;
+
+        // Wait for the DOM to load before running scripts
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get all UI elements
+            guestListBody = document.getElementById('guest-list-body');
+            totalPeopleEl = document.getElementById('total-people');
+            totalCardsEl = document.getElementById('total-cards');
+            exportCsvButton = document.getElementById('export-csv');
+            // infoBox removed
+
+            // Add event listener for CSV export
+            exportCsvButton.addEventListener('click', exportToCsv);
+
+            // Load the guest data
+            loadGuests();
+        });
+
+        // Function to load guests from Google Sheet
+        async function loadGuests() {
+            if (!guestListBody) return; // Ensure elements are loaded
+            
+            if (GOOGLE_SHEET_PUBLISHED_URL === 'YOUR_GOOGLE_SHEET_PUBLISH_TO_WEB_CSV_LINK_GOES_HERE') {
+                // infoBox.innerHTML removed
+                guestListBody.innerHTML = `<tr><td colspan="8" class="text-center text-gray-500 py-4">Please configure your Google Sheet URL.</td></tr>`;
+                return;
+            }
+            
+            // infoBox.innerHTML removed
+
+            try {
+                const response = await fetch(GOOGLE_SHEET_PUBLISHED_URL);
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                const csvText = await response.text();
+                
+                // Parse the CSV text
+                const guests = parseCSV(csvText);
+                allGuestsData = guests; // Save for export
+
+                // Render the guests
+                renderGuestList(guests);
+
+                // Update totals
+                let totalPeople = 0;
+                let totalCards = 0;
+                guests.forEach(guest => {
+                    totalPeople += guest.number_of_people;
+                    totalCards += guest.card_quantity;
+                });
+                totalPeopleEl.textContent = totalPeople;
+                totalCardsEl.textContent = totalCards;
+
+            } catch (error) {
+                console.error("Error fetching or parsing Google Sheet:", error);
+                guestListBody.innerHTML = `<tr><td colspan="8" class="text-center text-red-500 py-4">Error loading data. Check your URL and sharing permissions.</td></tr>`;
+            }
+        }
+        
+        /**
+         * A simple CSV parser.
+         * Assumes the first row is headers and data doesn't contain escaped commas.
+         * Column order from user: S NO, CATEGORY, RELATION, NAME, IN HINDI, NUMBER OF PEOPLE, LOCATION, CARD
+         */
+        function parseCSV(text) {
+            const guests = [];
+            const rows = text.split('\n');
+            if (rows.length < 2) return []; // No data
+
+            // Skip header row (index 0)
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i].trim();
+                if (row === "") continue; // Skip empty lines
+                
+                const columns = row.split(',');
+                
+                // Map columns based on the order you provided
+                const guest = {
+                    s_no: columns[0] || '',
+                    category: columns[1] || '',
+                    relation: columns[2] || '',
+                    name: columns[3] || '',
+                    name_hindi: columns[4] || '',
+                    number_of_people: Number(columns[5] || 0),
+                    location: columns[6] || '',
+                    // Check for 'yes' (case-insensitive)
+                    // card_sent: (columns[7] || '').trim().toLowerCase() === 'yes'
+                    // Change from boolean check to number
+                    card_quantity: Number(columns[7] || 0)
+                };
+                guests.push(guest);
+            }
+            return guests;
+        }
+
+        // Function to render the guest list in the table
+        function renderGuestList(guests) {
+            guestListBody.innerHTML = ''; // Clear existing list
+            
+            if (guests.length === 0) {
+                guestListBody.innerHTML = `<tr><td colspan="8" class="text-center text-gray-500 py-4">No guests found in your sheet.</td></tr>`;
+                return;
+            }
+
+            // Removed sorting to maintain sheet order
+            // guests.sort((a, b) => a.name.localeCompare(b.name));
+
+            guests.forEach((guest, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-gray-200 hover:bg-gray-50';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-sm text-gray-700">${guest.s_no}</td>
+                    <td class="py-3 px-4 text-sm text-gray-700">${guest.category}</td>
+                    <td class="py-3 px-4 text-sm text-gray-700">${guest.relation}</td>
+                    <td class="py-3 px-4 text-sm font-medium text-gray-900">${guest.name}</td>
+                    <td class="py-3 px-4 text-sm text-gray-700">${guest.name_hindi}</td>
+                    <td class="py-3 px-4 text-sm text-center text-gray-700">${guest.number_of_people}</td>
+                    <td class="py-3 px-4 text-sm text-gray-700">${guest.location}</td>
+                    <td class="py-3 px-4 text-sm text-center text-gray-700">${guest.card_quantity}</td>
+                `;
+                guestListBody.appendChild(tr);
+            });
+        }
+
+        // Export to CSV
+        function exportToCsv() {
+            if (allGuestsData.length === 0) {
+                alert("No data to export."); // Changed from alert
+                return;
+            }
+
+            // Define CSV headers based on your columns
+            const headers = ["S NO", "CATEGORY", "RELATION", "NAME", "IN HINDI", "NUMBER OF PEOPLE", "LOCATION", "CARDS (QTY)"];
+            let csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n";
+
+            allGuestsData.forEach((guest, index) => {
+                // Use the sorted data
+                const row = [
+                    `"${guest.s_no || ''}"`,
+                    `"${guest.category || ''}"`,
+                    `"${guest.relation || ''}"`,
+                    `"${guest.name || ''}"`,
+                    `"${guest.name_hindi || ''}"`,
+                    guest.number_of_people || 0,
+                    `"${guest.location || ''}"`,
+                    guest.card_quantity || 0
+                ];
+                csvContent += row.join(",") + "\n";
+            });
+
+            // Create and trigger download link
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "wedding_guest_list.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfcfa; /* Soft off-white */
+        }
+        h1, h2 {
+            font-family: 'Playfair Display', serif;
+        }
+        .btn-secondary {
+            @apply py-2 px-4 bg-gray-200 text-gray-800 font-semibold rounded-md shadow-sm hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-opacity-75 transition duration-150;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto max-w-7xl p-2 sm:p-4 md:p-8">
+        
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-rose-800">Gudiya marriage</h1>
+            <p class="text-lg text-gray-600 mt-2">Guest Dashboard</p>
+        </header>
+
+        <!-- Info Box Removed -->
+
+        <!-- Guest List Table -->
+        <div class="bg-white p-4 sm:p-6 rounded-lg shadow-lg">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-rose-700">Guest List</h2>
+                <button id="export-csv" class="btn-secondary">Export to CSV</button>
+            </div>
+            
+            <!-- Totals -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div class="bg-blue-50 p-4 rounded-lg text-center">
+                    <div class="text-sm font-medium text-blue-600">Total People (Headcount)</div>
+                    <div id="total-people" class="text-3xl font-bold text-blue-800">0</div>
+                </div>
+                <div class="bg-rose-50 p-4 rounded-lg text-center">
+                    <div class="text-sm font-medium text-rose-600">Total Cards (Qty)</div>
+                    <div id="total-cards" class="text-3xl font-bold text-rose-800">0</div>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <!-- Table headers based on your columns -->
+                            <th class="py-3 px-2 sm:px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">S.No</th>
+                            <th class="py-3 px-2 sm:px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                            <th class="py-3 px-2 sm:px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Relation</th>
+                            <th class="py-3 px-2 sm:px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                            <th class="py-3 px-2 sm:px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">In Hindi</th>
+                            <th class="py-3 px-2 sm:px-4 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"># People</th>
+                            <th class="py-3 px-2 sm:px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
+                            <th class="py-3 px-2 sm:px-4 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Cards (Qty)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="guest-list-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Guest rows will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>
